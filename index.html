@@ -18,7 +18,8 @@
                     <div class="axia-logo"><span>AXIA</span><span class="light">ENERGIA</span></div>
                     <div class="axia-subtitle">RadioManager</div>
                 </div>
-                <form id="form-login">
+                <p class="storage-notice">Os dados e anexos ficam somente neste navegador. Este modo não oferece autenticação segura nem sincronização entre usuários.</p>
+                <form id="form-login" hidden>
                     <div class="form-group">
                         <label>Usuário</label>
                         <input type="text" id="login-username" required>
@@ -29,6 +30,23 @@
                     </div>
                     <button type="submit" class="btn btn-primary" style="width: 100%;">Entrar</button>
                     <div id="login-error" style="color: var(--danger); margin-top: 10px; font-size: 14px; text-align: center;"></div>
+                </form>
+                <form id="form-initial-admin" hidden>
+                    <h2 style="margin-bottom: 16px;">Criar administrador local</h2>
+                    <div class="form-group">
+                        <label>Usuário</label>
+                        <input type="text" id="initial-admin-username" minlength="3" autocomplete="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Senha</label>
+                        <input type="password" id="initial-admin-password" minlength="8" autocomplete="new-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirmar senha</label>
+                        <input type="password" id="initial-admin-confirmation" minlength="8" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Criar administrador</button>
+                    <div id="initial-admin-error" role="alert" style="color: var(--danger); margin-top: 10px; font-size: 14px; text-align: center;"></div>
                 </form>
             </div>
         </div>
@@ -346,7 +364,7 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <script type="module" src="/src/main.ts"></script>
 </body>
 
 </html>

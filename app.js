@@ -1,3 +1,5 @@
+import { localStore } from './src/store';
+
 const app = {
     currentGraId: null,
     token: null,
@@ -11,6 +13,7 @@ const app = {
         this.setupSearch();
         this.setupModals();
         this.setupForms();
+        this.setupUploadLinks();
         this.setupSidebarToggle();
         
         if (this.token) {
@@ -124,16 +127,44 @@ const app = {
     },
 
     async apiFetch(url, options = {}) {
-        const headers = {
-            ...options.headers,
-            'Authorization': this.token ? `Bearer ${this.token}` : ''
-        };
-        const response = await fetch(url, { ...options, headers });
+        const headers = new Headers(options.headers);
+        if (this.token) headers.set('Authorization', `Bearer ${this.token}`);
+        const response = await localStore.request(url, { ...options, headers });
         if (response.status === 401 || response.status === 403) {
             this.logout();
             throw new Error('Unauthorized');
         }
         return response;
+    },
+
+    setupUploadLinks() {
+        document.addEventListener('click', async (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            const link = target.closest('a[data-upload]');
+            if (!link) return;
+
+            event.preventDefault();
+            const preview = window.open('about:blank', '_blank');
+            try {
+                const response = await this.apiFetch(`/api/uploads/${link.dataset.upload}`);
+                if (!response.ok) throw new Error('Falha ao baixar anexo.');
+
+                const url = URL.createObjectURL(await response.blob());
+                if (preview) {
+                    preview.location.href = url;
+                } else {
+                    const download = document.createElement('a');
+                    download.href = url;
+                    download.download = link.dataset.upload.split('/').pop();
+                    download.click();
+                }
+                window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            } catch (error) {
+                if (preview) preview.close();
+                if (error.message !== 'Unauthorized') alert('Falha ao abrir o anexo.');
+            }
+        });
     },
 
     logout() {
@@ -331,7 +362,7 @@ const app = {
             if(radio.status === 'Descarte') statusRClass = 'bg-dark';
 
             let laudoLink = radio.laudo_pdf_path 
-                ? `<a href="/api/uploads/${radio.laudo_pdf_path}" target="_blank" style="color:var(--accent);font-size:12px;">📄 Ver Laudo</a>`
+                ? `<a href="#" data-upload="${encodeURIComponent(radio.laudo_pdf_path)}" style="color:var(--accent);font-size:12px;">📄 Ver Laudo</a>`
                 : `<span style="font-size:12px;color:var(--text-secondary)">Sem arquivo</span>`;
 
             tr.innerHTML = `
@@ -400,7 +431,7 @@ const app = {
             if(radio.status === 'Descarte') statusRClass = 'bg-dark';
 
             let laudoLink = radio.laudo_pdf_path 
-                ? `<a href="/api/uploads/${radio.laudo_pdf_path}" target="_blank" style="color:var(--accent);font-size:12px;">📄 Ver Laudo</a>`
+                ? `<a href="#" data-upload="${encodeURIComponent(radio.laudo_pdf_path)}" style="color:var(--accent);font-size:12px;">📄 Ver Laudo</a>`
                 : `<span style="font-size:12px;color:var(--text-secondary)">Sem arquivo</span>`;
 
             tr.innerHTML = `
@@ -475,7 +506,7 @@ const app = {
                 if(radio.status === 'Descarte') statusRClass = 'bg-dark';
 
                 let laudoLink = radio.laudo_pdf_path 
-                    ? `<a href="/api/uploads/${radio.laudo_pdf_path}" target="_blank" style="color:var(--accent);font-size:12px;">📄 Ver Laudo</a>`
+                    ? `<a href="#" data-upload="${encodeURIComponent(radio.laudo_pdf_path)}" style="color:var(--accent);font-size:12px;">📄 Ver Laudo</a>`
                     : `<span style="font-size:12px;color:var(--text-secondary)">Sem arquivo</span>`;
 
                 tr.innerHTML = `
@@ -637,7 +668,7 @@ const app = {
             err.innerText = '';
             
             try {
-                const response = await fetch('/api/login', {
+                const response = await localStore.request('/api/login', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({username: u, password: p})
@@ -799,3 +830,5 @@ const app = {
 document.addEventListener('DOMContentLoaded', () => {
     app.init();
 });
+
+window.app = app;
