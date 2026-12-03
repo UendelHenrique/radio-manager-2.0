@@ -1,6 +1,6 @@
 # Axia Radio Manager
 
-Aplicação estática para gerenciamento local de rádios e GRAs, com identidade visual Axia.
+A aplicação oferece gerenciamento local de rádios e GRAs, relatórios com filtros por período e status e opção de imprimir ou salvar em PDF, com identidade visual Axia.
 É compilada com Vite e TypeScript e pode ser executada no GitHub Pages sem servidor, API,
 serviço externo ou banco relacional.
 

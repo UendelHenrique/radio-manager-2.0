@@ -11,6 +11,7 @@ const app = {
         
         this.setupNavigation();
         this.setupSearch();
+        this.setupReports();
         this.setupModals();
         this.setupForms();
         this.setupUploadLinks();
@@ -195,6 +196,10 @@ const app = {
             e.preventDefault();
             this.navigateTo('gras');
         });
+        document.getElementById('nav-reports').addEventListener('click', (e) => {
+            e.preventDefault();
+            this.navigateTo('reports');
+        });
         document.getElementById('nav-users').addEventListener('click', (e) => {
             e.preventDefault();
             this.navigateTo('users');
@@ -202,6 +207,28 @@ const app = {
         document.getElementById('nav-logout').addEventListener('click', (e) => {
             e.preventDefault();
             this.logout();
+        });
+    },
+
+    setupReports() {
+        document.getElementById('report-filters').addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.loadReports();
+        });
+        document.getElementById('report-include-gras').addEventListener('change', () => {
+            this.updateReportPresentation();
+        });
+        document.getElementById('btn-print-report').addEventListener('click', () => window.print());
+    },
+
+    updateReportPresentation() {
+        const includeGras = document.getElementById('report-include-gras').checked;
+        document.getElementById('report-title').textContent = includeGras
+            ? 'Relatório de GRAs e rádios'
+            : 'Relatório de rádios';
+        document.getElementById('report-gra-section').hidden = !includeGras;
+        document.querySelectorAll('[data-gra-report], [data-gra-column]').forEach((element) => {
+            element.hidden = !includeGras;
         });
     },
 
@@ -243,6 +270,7 @@ const app = {
         document.getElementById('btn-novo-radio').style.display = 'none';
         document.getElementById('search-results-area').style.display = 'none';
         document.getElementById('global-search').value = '';
+        document.body.classList.toggle('printing-report', viewId === 'reports');
 
         if (viewId === 'dashboard') {
             document.getElementById('view-dashboard').classList.add('active');
@@ -256,6 +284,12 @@ const app = {
             document.getElementById('page-title').innerText = 'Listagem de GRAs';
             document.getElementById('btn-nova-gra').style.display = 'block';
             this.loadGras();
+        }
+        else if (viewId === 'reports') {
+            document.getElementById('view-reports').classList.add('active');
+            document.getElementById('nav-reports').classList.add('active');
+            document.getElementById('page-title').innerText = 'Relatórios';
+            this.loadReports();
         }
         else if (viewId === 'gra-detalhes') {
             document.getElementById('view-gra-detalhes').classList.add('active');
@@ -309,6 +343,133 @@ const app = {
             `;
             tbody.appendChild(tr);
         });
+    },
+
+    async loadReports() {
+        const message = document.getElementById('report-message');
+        message.textContent = 'Gerando relatório...';
+
+        try {
+            const dateFrom = document.getElementById('report-date-from').value;
+            const dateTo = document.getElementById('report-date-to').value;
+            const graStatus = document.getElementById('report-gra-status').value;
+            const radioStatus = document.getElementById('report-radio-status').value;
+            const includeGras = document.getElementById('report-include-gras').checked;
+            this.updateReportPresentation();
+            if (dateFrom && dateTo && dateFrom > dateTo) {
+                throw new Error('A data inicial não pode ser posterior à data final.');
+            }
+
+            const [grasResponse, radiosResponse] = await Promise.all([
+                this.apiFetch('/api/gras'),
+                this.apiFetch('/api/radios')
+            ]);
+            if (!grasResponse.ok || !radiosResponse.ok) {
+                throw new Error('Não foi possível carregar os dados para o relatório.');
+            }
+            const [allGras, allRadios] = await Promise.all([
+                grasResponse.json(),
+                radiosResponse.json()
+            ]);
+
+            const candidateGras = allGras.filter((gra) => {
+                if (dateFrom && gra.data_criacao < dateFrom) return false;
+                if (dateTo && gra.data_criacao > dateTo) return false;
+                if (graStatus === 'active' && gra.status === 'Finalizada') return false;
+                if (graStatus && graStatus !== 'active' && gra.status !== graStatus) return false;
+                return true;
+            });
+            const graIds = new Set(candidateGras.map((gra) => gra.id));
+            const radios = allRadios.filter((radio) =>
+                graIds.has(radio.gra_id) && (!radioStatus || radio.status === radioStatus)
+            );
+            const filteredRadioCounts = new Map();
+            radios.forEach((radio) => {
+                filteredRadioCounts.set(radio.gra_id, (filteredRadioCounts.get(radio.gra_id) || 0) + 1);
+            });
+            const gras = candidateGras
+                .filter((gra) => filteredRadioCounts.has(gra.id))
+                .map((gra) => ({ ...gra, qtd_radios: filteredRadioCounts.get(gra.id) }));
+
+            const addCell = (row, value) => {
+                const cell = document.createElement('td');
+                cell.textContent = value === null || value === undefined || value === '' ? '-' : String(value);
+                row.appendChild(cell);
+            };
+            const renderEmptyRow = (body, columns, label) => {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = columns;
+                cell.textContent = label;
+                cell.className = 'report-empty';
+                row.appendChild(cell);
+                body.appendChild(row);
+            };
+
+            const grasBody = document.getElementById('report-gras-body');
+            grasBody.replaceChildren();
+            if (!gras.length) renderEmptyRow(grasBody, 5, 'Nenhuma GRA encontrada para os filtros selecionados.');
+            gras.forEach((gra) => {
+                const row = document.createElement('tr');
+                addCell(row, gra.numero_gra);
+                addCell(row, gra.qtd_radios);
+                addCell(row, gra.status);
+                addCell(row, gra.data_criacao);
+                addCell(row, gra.data_orcamento);
+                grasBody.appendChild(row);
+            });
+
+            const radiosBody = document.getElementById('report-radios-body');
+            radiosBody.replaceChildren();
+            if (!radios.length) {
+                renderEmptyRow(
+                    radiosBody,
+                    includeGras ? 10 : 9,
+                    'Nenhum rádio encontrado para os filtros selecionados.'
+                );
+            }
+            radios.forEach((radio) => {
+                const row = document.createElement('tr');
+                const values = [
+                    radio.numero_gra,
+                    radio.patrimonio,
+                    radio.num_serie,
+                    radio.modelo,
+                    radio.centro_custo,
+                    radio.usuario_solicitante,
+                    radio.num_chamado,
+                    radio.os_prestadora,
+                    radio.status,
+                    Number(radio.valor_reparo || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+                ];
+                values.forEach((value, index) => {
+                    addCell(row, value);
+                    if (index === 0) {
+                        const graCell = row.lastElementChild;
+                        graCell.dataset.graColumn = '';
+                        graCell.hidden = !includeGras;
+                    }
+                });
+                radiosBody.appendChild(row);
+            });
+
+            document.getElementById('report-total-gras').textContent = String(gras.length);
+            document.getElementById('report-active-gras').textContent =
+                String(gras.filter((gra) => gra.status !== 'Finalizada').length);
+            document.getElementById('report-total-radios').textContent = String(radios.length);
+            document.getElementById('report-repair-total').textContent = radios
+                .reduce((total, radio) => total + (Number(radio.valor_reparo) || 0), 0)
+                .toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            document.getElementById('report-generated-at').textContent =
+                `Gerado em ${new Date().toLocaleString('pt-BR')}`;
+            message.textContent = includeGras
+                ? `Relatório atualizado: ${gras.length} GRA(s) e ${radios.length} rádio(s).`
+                : `Relatório atualizado: ${radios.length} rádio(s).`;
+        } catch (error) {
+            message.textContent = error instanceof Error
+                ? error.message
+                : 'Não foi possível gerar o relatório.';
+        }
     },
 
     async loadGraDetails(graId) {

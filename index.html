@@ -65,6 +65,7 @@
                 <div style="flex:1;">
                     <a href="#" id="nav-dashboard" class="active">Dashboard</a>
                     <a href="#" id="nav-gras">Listagem de GRAs</a>
+                    <a href="#" id="nav-reports">Relatórios</a>
                     <a href="#" id="nav-users" style="display: none;">Gestão de Equipe</a>
                 </div>
                 <div style="margin-top:auto;">
@@ -180,6 +181,105 @@
                             <!-- Injetado via JS -->
                         </tbody>
                     </table>
+                </div>
+            </section>
+
+            <!-- VIEW: Relatórios -->
+            <section id="view-reports" class="view">
+                <form id="report-filters" class="card report-controls">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="report-date-from">GRA criada a partir de</label>
+                            <input type="date" id="report-date-from">
+                        </div>
+                        <div class="form-group">
+                            <label for="report-date-to">GRA criada até</label>
+                            <input type="date" id="report-date-to">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="report-gra-status">Status da GRA</label>
+                            <select id="report-gra-status">
+                                <option value="">Todas</option>
+                                <option value="active">Ativas</option>
+                                <option value="Finalizada">Finalizadas</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="report-radio-status">Status do rádio</label>
+                            <select id="report-radio-status">
+                                <option value="">Todos</option>
+                                <option value="Recebido">Recebido</option>
+                                <option value="Enviado">Enviado</option>
+                                <option value="Retornado">Retornado</option>
+                                <option value="Devolvido">Devolvido</option>
+                                <option value="Descarte">Descarte</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="report-checkbox" for="report-include-gras">
+                        <input type="checkbox" id="report-include-gras" checked>
+                        Incluir dados das GRAs no relatório
+                    </label>
+                    <div class="report-actions">
+                        <button type="submit" class="btn btn-primary">Gerar relatório</button>
+                        <button type="button" id="btn-print-report" class="btn btn-action">Imprimir / Salvar em PDF</button>
+                    </div>
+                    <p id="report-message" class="report-message" role="status" aria-live="polite"></p>
+                </form>
+
+                <div id="report-content" class="report-content">
+                    <h2 id="report-title">Relatório de GRAs e rádios</h2>
+                    <p id="report-generated-at" class="report-generated-at"></p>
+
+                    <div class="report-summary">
+                        <div class="card" data-gra-report><span>GRAs</span><strong id="report-total-gras">0</strong></div>
+                        <div class="card" data-gra-report><span>GRAs ativas</span><strong id="report-active-gras">0</strong></div>
+                        <div class="card"><span>Rádios</span><strong id="report-total-radios">0</strong></div>
+                        <div class="card"><span>Valor total de reparos</span><strong id="report-repair-total">R$ 0,00</strong></div>
+                    </div>
+
+                    <section id="report-gra-section" class="report-section">
+                        <h3>GRAs</h3>
+                        <div class="card table-card">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Número GRA</th>
+                                        <th>Rádios</th>
+                                        <th>Status</th>
+                                        <th>Data de criação</th>
+                                        <th>Data de orçamento</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-gras-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="report-section">
+                        <h3>Rádios</h3>
+                        <div class="card table-card">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th data-gra-column>GRA</th>
+                                        <th>Patrimônio</th>
+                                        <th>Série</th>
+                                        <th>Modelo</th>
+                                        <th>Centro de custo</th>
+                                        <th>Usuário</th>
+                                        <th>Chamado</th>
+                                        <th>OS prestadora</th>
+                                        <th>Status</th>
+                                        <th>Valor reparo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-radios-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
             </section>
 
