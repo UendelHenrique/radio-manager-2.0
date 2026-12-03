@@ -4,12 +4,11 @@ import { localStore } from './store';
 
 const setupForm = document.getElementById('form-initial-admin') as HTMLFormElement;
 const loginPanel = document.getElementById('form-login') as HTMLFormElement;
-const setupPanel = document.getElementById('initial-admin-panel') as HTMLDivElement;
 
 async function showInitialSetupIfNeeded(): Promise<void> {
   const needsSetup = await localStore.needsInitialAdmin();
   loginPanel.hidden = needsSetup;
-  setupPanel.hidden = !needsSetup;
+  setupForm.hidden = !needsSetup;
 }
 
 setupForm.addEventListener('submit', async (event) => {
